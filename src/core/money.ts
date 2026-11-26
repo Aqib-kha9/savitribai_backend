@@ -13,7 +13,7 @@ export const BUSINESS_RULES = {
   HIGH_VALUE_WITHDRAWAL_LIMIT: '200000.00',
   SAVINGS_MIN_BALANCE: '100.00',
   FD_MIN_AMOUNT: '1000.00',
-  FD_MAX_AMOUNT: '5000000.00', // Raised to 50 Lakhs (flexible client deposit limit)
+  FD_MAX_AMOUNT: '20000000.00', // Raised to 2 Crore (₹2,00,00,000.00) flexible client deposit limit
   FD_LIEN_LOAN_PERCENT: 85, // loan against FD ≤ 85% of FD amount
   COLLATERAL_LENDING_PERCENT: 60, // loan ≤ 60% of collateral value
   GUARANTOR_MAX_ACTIVE_LOANS: 2,
@@ -25,8 +25,8 @@ export const BUSINESS_RULES = {
   // Withdrawal guard rails (§13). An absolute ceiling per single request plus a
   // per-customer daily aggregate that counts every non-rejected/non-cancelled
   // request for the same business date.
-  WITHDRAWAL_MAX_AMOUNT: '5000000.00', // ₹50,00,000 absolute cap per request
-  WITHDRAWAL_DAILY_LIMIT_PER_CUSTOMER: '500000.00', // ₹5,00,000 per customer per business date
+  WITHDRAWAL_MAX_AMOUNT: '20000000.00', // ₹2,00,00,000 absolute cap per request
+  WITHDRAWAL_DAILY_LIMIT_PER_CUSTOMER: '20000000.00', // ₹2,00,00,000 per customer per business date
 } as const;
 
 const MONEY_PATTERN = /^\d{1,12}(\.\d{1,2})?$/;

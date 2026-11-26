@@ -116,7 +116,7 @@ const DEPOSIT_PRODUCTS = [
     description: 'Everyday savings account with quarterly interest payout',
     minOpeningAmount: '100.00',
     minBalance: '100.00',
-    maxBalance: '500000.00' as string | null,
+    maxBalance: '20000000.00' as string | null,
     interestMethod: 'flat' as const,
     interestFrequency: 'quarterly' as const,
     interestRate: '4.0000',
@@ -166,7 +166,7 @@ const RD_SCHEMES = [
     name: 'आकर्षक आवर्त ठेव (RD) योजना (12–120 Months)',
     frequency: 'monthly' as const,
     minInstalment: '500.00',
-    maxInstalment: '50000.00' as string | null,
+    maxInstalment: '20000000.00' as string | null,
     minDurationMonths: 12,
     maxDurationMonths: 120,
     interestRate: '12.0000',
@@ -175,7 +175,7 @@ const RD_SCHEMES = [
 ];
 
 /**
- * FD rate card bands (spec §11): amounts ₹1,000–₹1,00,000.
+ * FD rate card bands (spec §11): amounts ₹1,000–₹2,00,00,000 (2 Crore).
  * Tenure tiers follow the bank's published card (आकर्षक मुदत ठेव योजना):
  *   30–45 days (३० ते ४५ दिवस) → 7.00%
  *   46–180 days (४६ ते १८० दिवस) → 8.00%
@@ -184,12 +184,12 @@ const RD_SCHEMES = [
  *   दामदुप्पट योजना (Damduppat Yojana - 72 Months / 6 Years) → 16.6667% (Double Principal)
  */
 const FD_RATE_CARD = [
-  { minAmount: '1000.00', maxAmount: '5000000.00', tenureMonths: 1, interestRate: '7.0000' },
-  { minAmount: '1000.00', maxAmount: '5000000.00', tenureMonths: 6, interestRate: '8.0000' },
-  { minAmount: '1000.00', maxAmount: '5000000.00', tenureMonths: 12, interestRate: '10.0000' },
-  { minAmount: '1000.00', maxAmount: '5000000.00', tenureMonths: 24, interestRate: '12.0000' },
-  { minAmount: '1000.00', maxAmount: '5000000.00', tenureMonths: 36, interestRate: '12.0000' },
-  { minAmount: '1000.00', maxAmount: '5000000.00', tenureMonths: 72, interestRate: '16.6667' },
+  { minAmount: '1000.00', maxAmount: '20000000.00', tenureMonths: 1, interestRate: '7.0000' },
+  { minAmount: '1000.00', maxAmount: '20000000.00', tenureMonths: 6, interestRate: '8.0000' },
+  { minAmount: '1000.00', maxAmount: '20000000.00', tenureMonths: 12, interestRate: '10.0000' },
+  { minAmount: '1000.00', maxAmount: '20000000.00', tenureMonths: 24, interestRate: '12.0000' },
+  { minAmount: '1000.00', maxAmount: '20000000.00', tenureMonths: 36, interestRate: '12.0000' },
+  { minAmount: '1000.00', maxAmount: '20000000.00', tenureMonths: 72, interestRate: '16.6667' },
 ];
 
 /** Loan products (spec §12). */
@@ -199,7 +199,7 @@ const LOAN_PRODUCTS = [
     name: 'Personal Loan',
     category: 'personal' as const,
     minAmount: '5000.00',
-    maxAmount: '1000000.00',
+    maxAmount: '20000000.00',
     minTenureMonths: 3,
     maxTenureMonths: 36,
     interestMethod: 'flat' as const,
@@ -216,7 +216,7 @@ const LOAN_PRODUCTS = [
     name: 'व्यवसाय व उद्योग कर्ज (Business & Industry Loan)',
     category: 'business' as const,
     minAmount: '10000.00',
-    maxAmount: '500000.00',
+    maxAmount: '20000000.00',
     minTenureMonths: 6,
     maxTenureMonths: 60,
     interestMethod: 'flat' as const,
@@ -233,7 +233,7 @@ const LOAN_PRODUCTS = [
     name: 'Loan Against FD (Lien)',
     category: 'personal' as const,
     minAmount: '1000.00',
-    maxAmount: '4250000.00',
+    maxAmount: '20000000.00',
     minTenureMonths: 3,
     maxTenureMonths: 36,
     interestMethod: 'flat' as const,
@@ -250,7 +250,7 @@ const LOAN_PRODUCTS = [
     name: 'महिला स्वयंसहायता गट कर्ज (Women SHG Loan)',
     category: 'shg' as const,
     minAmount: '10000.00',
-    maxAmount: '500000.00',
+    maxAmount: '20000000.00',
     minTenureMonths: 12,
     maxTenureMonths: 60,
     interestMethod: 'flat' as const,
@@ -267,7 +267,7 @@ const LOAN_PRODUCTS = [
     name: 'वाहन कर्ज (Vehicle Loan)',
     category: 'other' as const,
     minAmount: '25000.00',
-    maxAmount: '300000.00',
+    maxAmount: '20000000.00',
     minTenureMonths: 12,
     maxTenureMonths: 60,
     interestMethod: 'flat' as const,
@@ -284,7 +284,7 @@ const LOAN_PRODUCTS = [
     name: 'सोने तारण कर्ज (Gold Mortgage Loan)',
     category: 'gold' as const,
     minAmount: '5000.00',
-    maxAmount: '200000.00',
+    maxAmount: '20000000.00',
     minTenureMonths: 3,
     maxTenureMonths: 24,
     interestMethod: 'flat' as const,
@@ -301,7 +301,7 @@ const LOAN_PRODUCTS = [
     name: 'गहाण कर्ज (Mortgage Loan)',
     category: 'mortgage' as const,
     minAmount: '50000.00',
-    maxAmount: '1000000.00',
+    maxAmount: '20000000.00',
     minTenureMonths: 12,
     maxTenureMonths: 120,
     interestMethod: 'flat' as const,
@@ -318,7 +318,7 @@ const LOAN_PRODUCTS = [
     name: 'मासिक उत्पन्न योजना (Monthly Income Scheme)',
     category: 'other' as const,
     minAmount: '10000.00',
-    maxAmount: '500000.00',
+    maxAmount: '20000000.00',
     minTenureMonths: 12,
     maxTenureMonths: 60,
     interestMethod: 'flat' as const,
@@ -335,7 +335,7 @@ const LOAN_PRODUCTS = [
     name: 'दामदुप्पट योजना (Damdupat Scheme)',
     category: 'other' as const,
     minAmount: '5000.00',
-    maxAmount: '500000.00',
+    maxAmount: '20000000.00',
     minTenureMonths: 72,
     maxTenureMonths: 72,
     interestMethod: 'flat' as const,
@@ -352,7 +352,7 @@ const LOAN_PRODUCTS = [
     name: 'दैनिक कर्ज (Daily Loan)',
     category: 'personal' as const,
     minAmount: '1000.00',
-    maxAmount: '500000.00',
+    maxAmount: '20000000.00',
     minTenureMonths: 3,
     maxTenureMonths: 12,
     interestMethod: 'flat' as const,
@@ -369,7 +369,7 @@ const LOAN_PRODUCTS = [
     name: 'साप्ताहिक कर्ज (Weekly Loan)',
     category: 'personal' as const,
     minAmount: '2000.00',
-    maxAmount: '75000.00',
+    maxAmount: '20000000.00',
     minTenureMonths: 3,
     maxTenureMonths: 24,
     interestMethod: 'flat' as const,

@@ -106,7 +106,7 @@ export const createProductSchema = z
     name: z.string().trim().min(2).max(120),
     category: loanCategorySchema,
     minAmount: amountSchema.default('5000.00'),
-    maxAmount: amountSchema.default('500000.00'),
+    maxAmount: amountSchema.default('20000000.00'),
     minTenureMonths: z.coerce.number().int().min(1).max(120).default(3),
     maxTenureMonths: z.coerce.number().int().min(1).max(240).default(120),
     interestMethod: loanInterestMethodSchema.default('flat'),

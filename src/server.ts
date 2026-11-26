@@ -182,24 +182,24 @@ async function runSelfHealingMigrations(): Promise<void> {
       console.warn('Notice: savings_account DDA->SBA fix:', migErr);
     }
 
-    // Update loan product and FD rate card ceilings for flexible business limits (up to 50 Lakhs)
+    // Update loan product, FD rate card, savings, and RD ceilings to 2 Crore (₹2,00,00,000.00)
     try {
       await query(`
         UPDATE fd_rate_card
-           SET max_amount = 5000000.00
-         WHERE max_amount < 5000000.00;
+           SET max_amount = 20000000.00
+         WHERE max_amount < 20000000.00;
 
         UPDATE loan_product
-           SET max_amount = 500000.00
-         WHERE code = 'LN-DLY' AND max_amount < 500000.00;
+           SET max_amount = 20000000.00
+         WHERE max_amount < 20000000.00;
 
-        UPDATE loan_product
-           SET max_amount = 1000000.00
-         WHERE code = 'LN-PER' AND max_amount < 1000000.00;
+        UPDATE deposit_product
+           SET max_balance = 20000000.00
+         WHERE max_balance IS NOT NULL AND max_balance < 20000000.00;
 
-        UPDATE loan_product
-           SET max_amount = 4250000.00
-         WHERE code = 'LN-FD' AND max_amount < 4250000.00;
+        UPDATE rd_scheme
+           SET max_instalment_amount = 20000000.00
+         WHERE max_instalment_amount IS NOT NULL AND max_instalment_amount < 20000000.00;
 
         DO $$
         DECLARE
@@ -216,11 +216,11 @@ async function runSelfHealingMigrations(): Promise<void> {
             END LOOP;
         END $$;
 
-        ALTER TABLE fd_account ADD CONSTRAINT fd_account_deposit_amount_check CHECK (deposit_amount >= 1000.00 AND deposit_amount <= 5000000.00);
+        ALTER TABLE fd_account ADD CONSTRAINT fd_account_deposit_amount_check CHECK (deposit_amount >= 1000.00 AND deposit_amount <= 20000000.00);
       `);
-      console.log('FD account deposit ceiling successfully raised to 50,00,000 (50 Lakhs) in DB constraints.');
+      console.log('Ceilings for FD, Loans, Savings, and RD successfully raised to 2,00,00,000 (2 Crore) in DB constraints and tables.');
     } catch (migErr) {
-      console.warn('Notice: fd_account deposit ceiling constraint update:', migErr);
+      console.warn('Notice: deposit & loan ceiling constraint update:', migErr);
     }
 
     // Ensure collection_entry posted_at column exists
