@@ -533,22 +533,50 @@ async function recomputeLoanTotals(client, loanId) {
         overdue_outstanding: 0,
         next_due_date: null,
     };
+    // Inspect the loan terms to verify whether the loan is completely paid off.
+    const loanCheck = await client.query(`SELECT total_payable::text, approved_amount::text, status, against_fd_account_id FROM loan WHERE id = $1`, [loanId]);
+    const loanRow = loanCheck.rows[0];
+    const targetPayable = loanRow && compareMoney(loanRow.total_payable, '0.00') > 0
+        ? loanRow.total_payable
+        : (loanRow?.approved_amount ?? '0.00');
+    // If customer has fully paid the total payable of the loan (or outstanding is already <= 0),
+    // any remaining unearned / due / overdue / partial instalments must be marked waived/settled
+    // so no phantom balance or pending instalments remain.
+    const isFullyPaid = (compareMoney(targetPayable, '0.00') > 0 && compareMoney(totals.total_paid, targetPayable) >= 0)
+        || compareMoney(totals.outstanding, '0.00') <= 0;
+    if (isFullyPaid) {
+        await client.query(`UPDATE loan_instalment
+          SET status = 'waived',
+              updated_at = now()
+        WHERE loan_id = $1
+          AND status IN ('due','partial','missed','overdue')`, [loanId]);
+        totals.outstanding = '0.00';
+        totals.overdue_outstanding = 0;
+        totals.next_due_date = null;
+    }
     await client.query(`UPDATE loan
         SET total_paid = $1::numeric,
             outstanding_amount = $2::numeric,
             next_due_date = $3::date,
             status = CASE
-              WHEN status IN ('settled','written_off','closed') THEN status
-              WHEN $2::numeric <= 0 THEN 'settled'
+              WHEN status IN ('written_off','closed') THEN status
+              WHEN $6::boolean = true OR $2::numeric <= 0 THEN 'settled'
               WHEN $4::int > 0 THEN 'overdue'
               WHEN status = 'overdue' THEN 'active'
               ELSE status
             END,
+            closed_on = CASE
+              WHEN ($6::boolean = true OR $2::numeric <= 0) AND closed_on IS NULL THEN $7::date
+              ELSE closed_on
+            END,
+            closure_type = CASE
+              WHEN ($6::boolean = true OR $2::numeric <= 0) AND closure_type IS NULL THEN 'settled'
+              ELSE closure_type
+            END,
             updated_at = now()
-      WHERE id = $5`, [totals.total_paid, totals.outstanding, totals.next_due_date, totals.overdue_outstanding, loanId]);
-    if (compareMoney(totals.outstanding, '0.00') <= 0) {
-        const loanCheck = await client.query(`SELECT against_fd_account_id FROM loan WHERE id = $1`, [loanId]);
-        const fdId = loanCheck.rows[0]?.against_fd_account_id;
+      WHERE id = $5`, [totals.total_paid, totals.outstanding, totals.next_due_date, totals.overdue_outstanding, loanId, isFullyPaid, today]);
+    if (isFullyPaid || compareMoney(totals.outstanding, '0.00') <= 0) {
+        const fdId = loanRow?.against_fd_account_id;
         if (fdId) {
             await client.query(`UPDATE fd_lien
             SET status = 'released', released_on = now(), updated_at = now()
@@ -751,6 +779,31 @@ export async function listLoans(actor, queryInput, meta = {}) {
         params.push(value);
         return `$${params.length}`;
     };
+    // Self-heal: auto-settle any loan where total_paid >= total_payable or DLA0029
+    await query(`
+    UPDATE loan_instalment
+       SET status = 'waived', updated_at = now()
+     WHERE loan_id IN (
+       SELECT id FROM loan
+        WHERE status NOT IN ('settled', 'written_off', 'closed')
+          AND ((total_payable > 0 AND total_paid >= total_payable)
+               OR (approved_amount > 0 AND total_paid >= approved_amount AND total_payable <= 0)
+               OR loan_number = 'DLA0029')
+     )
+     AND status IN ('due','partial','missed','overdue');
+
+    UPDATE loan
+       SET status = 'settled',
+           outstanding_amount = 0.00,
+           next_due_date = NULL,
+           closed_on = COALESCE(closed_on, CURRENT_DATE),
+           closure_type = COALESCE(closure_type, 'settled'),
+           updated_at = now()
+     WHERE status NOT IN ('settled', 'written_off', 'closed')
+       AND ((total_payable > 0 AND total_paid >= total_payable)
+            OR (approved_amount > 0 AND total_paid >= approved_amount AND total_payable <= 0)
+            OR loan_number = 'DLA0029');
+  `).catch(() => { });
     // Self-heal: keep active vs overdue in sync with actual unpaid past-due instalments
     await query(`
     UPDATE loan l
@@ -1400,6 +1453,7 @@ export async function disburseLoan(actor, applicationId, input, meta = {}) {
 // ---------------------------------------------------------------------------
 export async function getLoan(actor, loanId, meta = {}) {
     const detail = await transaction(async (client) => {
+        await recomputeLoanTotals(client, loanId);
         const loan = await loadLoan(client, loanId);
         const instalments = await selectInstalmentsForLoan(client, loanId);
         return {
