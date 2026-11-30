@@ -129,7 +129,7 @@ collectionsRouter.post('/emergency-approval', authenticate, requireRole('managin
     response.status(201).json(collection);
 });
 // POST /api/v1/collections/bulk-review — bulk review of multiple waiting submissions.
-collectionsRouter.post('/bulk-review', authenticate, requireRole('managing_director', 'manager', 'president', 'vice_president'), validateBody(bulkReviewCollectionSchema), async (request, response) => {
+collectionsRouter.post('/bulk-review', authenticate, requireRole('managing_director', 'manager', 'president', 'vice_president', 'clerk', 'cashier'), validateBody(bulkReviewCollectionSchema), async (request, response) => {
     const actor = authOf(request);
     const input = request.body;
     const result = await bulkReviewCollections(actor, input, requestMeta(request));
@@ -137,7 +137,7 @@ collectionsRouter.post('/bulk-review', authenticate, requireRole('managing_direc
 });
 // POST /api/v1/collections/:id/review — accepts / rejects / escalates a
 // waiting submission (spec §14.5).
-collectionsRouter.post('/:id/review', authenticate, requireRole('managing_director', 'manager', 'president', 'vice_president'), validateBody(reviewCollectionSchema), async (request, response) => {
+collectionsRouter.post('/:id/review', authenticate, requireRole('managing_director', 'manager', 'president', 'vice_president', 'clerk', 'cashier'), validateBody(reviewCollectionSchema), async (request, response) => {
     const actor = authOf(request);
     const input = request.body;
     const collection = await reviewCollection(actor, idParam(request), input, requestMeta(request));
@@ -154,21 +154,21 @@ collectionsRouter.post('/:id/reverse', authenticate, requireRole('managing_direc
 // POST /api/v1/collections/:id/delete-duplicate — soft-deletes
 // a duplicate entry (is_deleted=true); accepted collections must instead be
 // reversed. Only the entry is deleted — its receipt is never removed.
-collectionsRouter.post('/:id/delete-duplicate', authenticate, requireRole('managing_director', 'manager', 'president'), validateBody(deleteDuplicateSchema), async (request, response) => {
+collectionsRouter.post('/:id/delete-duplicate', authenticate, requireRole('managing_director', 'manager', 'president', 'vice_president', 'clerk', 'cashier'), validateBody(deleteDuplicateSchema), async (request, response) => {
     const actor = authOf(request);
     const input = request.body;
     const collection = await deleteDuplicateCollection(actor, idParam(request), input, requestMeta(request));
     response.status(200).json(collection);
 });
 // DELETE /api/v1/collections/:id — soft-deletes a duplicate or mistaken collection entry.
-collectionsRouter.delete('/:id', authenticate, requireRole('managing_director', 'manager', 'president'), async (request, response) => {
+collectionsRouter.delete('/:id', authenticate, requireRole('managing_director', 'manager', 'president', 'vice_president', 'clerk', 'cashier'), async (request, response) => {
     const actor = authOf(request);
     const reason = request.body?.reason || request.query?.reason || 'Removed by administrator';
     const collection = await deleteDuplicateCollection(actor, idParam(request), { reason }, requestMeta(request));
     response.status(200).json(collection);
 });
 // PATCH /api/v1/collections/:id — edit a pending/waiting collection entry.
-collectionsRouter.patch('/:id', authenticate, requireRole('managing_director', 'manager', 'president', 'vice_president'), validateBody(updateCollectionSchema), async (request, response) => {
+collectionsRouter.patch('/:id', authenticate, requireRole('managing_director', 'manager', 'president', 'vice_president', 'clerk', 'cashier'), validateBody(updateCollectionSchema), async (request, response) => {
     const actor = authOf(request);
     const input = request.body;
     const collection = await updateCollection(actor, idParam(request), input, requestMeta(request));
@@ -177,7 +177,7 @@ collectionsRouter.patch('/:id', authenticate, requireRole('managing_director', '
 // POST /api/v1/collections/:id/allocate — decides how a short-paid
 // collection is allocated across principal / interest / penalty / fees buckets
 // (§14.1).
-collectionsRouter.post('/:id/allocate', authenticate, requireRole('managing_director', 'manager', 'president', 'vice_president'), validateBody(allocateCollectionSchema), async (request, response) => {
+collectionsRouter.post('/:id/allocate', authenticate, requireRole('managing_director', 'manager', 'president', 'vice_president', 'clerk', 'cashier'), validateBody(allocateCollectionSchema), async (request, response) => {
     const actor = authOf(request);
     const input = request.body;
     const collection = await allocateShortPayment(actor, idParam(request), input, requestMeta(request));

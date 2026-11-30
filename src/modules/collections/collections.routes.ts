@@ -226,7 +226,7 @@ collectionsRouter.post(
 collectionsRouter.post(
   '/bulk-review',
   authenticate,
-  requireRole('managing_director', 'manager', 'president', 'vice_president'),
+  requireRole('managing_director', 'manager', 'president', 'vice_president', 'clerk', 'cashier'),
   validateBody(bulkReviewCollectionSchema),
   async (request, response) => {
     const actor = authOf(request);
@@ -241,7 +241,7 @@ collectionsRouter.post(
 collectionsRouter.post(
   '/:id/review',
   authenticate,
-  requireRole('managing_director', 'manager', 'president', 'vice_president'),
+  requireRole('managing_director', 'manager', 'president', 'vice_president', 'clerk', 'cashier'),
   validateBody(reviewCollectionSchema),
   async (request, response) => {
     const actor = authOf(request);
@@ -272,7 +272,7 @@ collectionsRouter.post(
 collectionsRouter.post(
   '/:id/delete-duplicate',
   authenticate,
-  requireRole('managing_director', 'manager', 'president'),
+  requireRole('managing_director', 'manager', 'president', 'vice_president', 'clerk', 'cashier'),
   validateBody(deleteDuplicateSchema),
   async (request, response) => {
     const actor = authOf(request);
@@ -286,7 +286,7 @@ collectionsRouter.post(
 collectionsRouter.delete(
   '/:id',
   authenticate,
-  requireRole('managing_director', 'manager', 'president'),
+  requireRole('managing_director', 'manager', 'president', 'vice_president', 'clerk', 'cashier'),
   async (request, response) => {
     const actor = authOf(request);
     const reason = (request.body?.reason as string) || (request.query?.reason as string) || 'Removed by administrator';
@@ -299,7 +299,7 @@ collectionsRouter.delete(
 collectionsRouter.patch(
   '/:id',
   authenticate,
-  requireRole('managing_director', 'manager', 'president', 'vice_president'),
+  requireRole('managing_director', 'manager', 'president', 'vice_president', 'clerk', 'cashier'),
   validateBody(updateCollectionSchema),
   async (request, response) => {
     const actor = authOf(request);
@@ -315,7 +315,7 @@ collectionsRouter.patch(
 collectionsRouter.post(
   '/:id/allocate',
   authenticate,
-  requireRole('managing_director', 'manager', 'president', 'vice_president'),
+  requireRole('managing_director', 'manager', 'president', 'vice_president', 'clerk', 'cashier'),
   validateBody(allocateCollectionSchema),
   async (request, response) => {
     const actor = authOf(request);
