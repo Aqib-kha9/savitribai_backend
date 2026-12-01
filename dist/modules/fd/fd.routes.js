@@ -145,7 +145,7 @@ fdRouter.post('/accounts/:id/maturity-action', authenticate, requireRole('managi
 });
 // POST /api/v1/fd/accounts/:id/loan — disburse an immediate loan secured
 // against the FD (M.D. / President), capped at 85% of the deposit (spec §11.1).
-fdRouter.post('/accounts/:id/loan', authenticate, requireRole('president', 'managing_director'), validateBody(loanAgainstFdSchema), async (request, response) => {
+fdRouter.post('/accounts/:id/loan', authenticate, requireRole('president', 'managing_director', 'manager', 'cashier', 'clerk'), validateBody(loanAgainstFdSchema), async (request, response) => {
     const actor = authOf(request);
     const input = request.body;
     const result = await loanAgainstFd(actor, accountIdParam(request), input, requestMeta(request));

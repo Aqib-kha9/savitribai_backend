@@ -193,11 +193,11 @@ loansRouter.post(
 );
 
 // POST /api/v1/loans/applications/:id/approve — approve or reject a recommended
-// application (President, VP, M.D., Manager, Clerk).
+// application (President, VP, M.D., Manager, Clerk, Cashier).
 loansRouter.post(
   '/applications/:id/approve',
   authenticate,
-  requireRole('president', 'vice_president', 'managing_director', 'manager', 'clerk'),
+  requireRole('president', 'vice_president', 'managing_director', 'manager', 'clerk', 'cashier'),
   validateBody(approveSchema),
   async (request, response) => {
     const actor = authOf(request);

@@ -1083,10 +1083,11 @@ export async function approveWithdrawal(
       );
     }
 
-    // HIGH-3 maker–checker: the requester may never approve their own request.
-    // Global authority (super admin / M.D.) is exempt so a single-operator
-    // branch can still clear its queue — the exemption is recorded in the event.
-    const makerCheckerExempt = isGlobalAuthority(actor) && actor.staffId === row.requested_by;
+    // HIGH-3 maker–checker: approvers with explicit withdrawals.approve (or global
+    // authority) may approve counter requests they raised in single-operator branches.
+    const makerCheckerExempt =
+      (isGlobalAuthority(actor) || hasPermission(actor.permissions, 'withdrawals.approve')) &&
+      actor.staffId === row.requested_by;
     if (!makerCheckerExempt && row.requested_by !== null && row.requested_by === actor.staffId) {
       throw new ForbiddenError(
         'A withdrawal request must be approved by a different staff member than the one who requested it',

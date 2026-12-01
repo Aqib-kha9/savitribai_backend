@@ -239,7 +239,7 @@ fdRouter.post(
 fdRouter.post(
   '/accounts/:id/loan',
   authenticate,
-  requireRole('president', 'managing_director'),
+  requireRole('president', 'managing_director', 'manager', 'cashier', 'clerk'),
   validateBody(loanAgainstFdSchema),
   async (request, response) => {
     const actor = authOf(request);

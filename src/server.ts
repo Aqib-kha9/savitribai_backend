@@ -446,16 +446,20 @@ async function runSelfHealingMigrations(): Promise<void> {
       console.warn('Notice: organisation registration number sync:', orgErr);
     }
 
-    // Grant full loan creation, approval, and collection review/approval permissions to clerk (and cashier) in DB
+    // Grant full loan creation/approval, collection review/approval, and withdrawal approval permissions
+    // to clerk and cashier in DB (permission table columns are: code, description)
     try {
       await query(`
-        INSERT INTO permission (code, label, module)
+        INSERT INTO permission (code, description)
         VALUES
-          ('loans.read', 'Read loans', 'loans'),
-          ('loans.write', 'Write loans', 'loans'),
-          ('loans.approve', 'Approve loans', 'loans'),
-          ('collections.read', 'Read collections', 'collections'),
-          ('collections.write', 'Write collections', 'collections')
+          ('loans.read', 'View loan applications, loans, schedules, and repayments'),
+          ('loans.write', 'Create loan applications, record repayments'),
+          ('loans.approve', 'Recommend and approve loans within limits'),
+          ('collections.read', 'View collections and agent submissions'),
+          ('collections.write', 'Submit and review collections'),
+          ('withdrawals.read', 'View withdrawal requests and history'),
+          ('withdrawals.create', 'Create withdrawal requests'),
+          ('withdrawals.approve', 'Approve regular withdrawal requests (up to ₹2,00,000)')
         ON CONFLICT (code) DO NOTHING;
 
         INSERT INTO role_permission (role_id, permission_id)
@@ -479,12 +483,17 @@ async function runSelfHealingMigrations(): Promise<void> {
           CROSS JOIN permission p
          WHERE r.code = 'cashier'
            AND p.code IN (
-             'loans.read', 'loans.write',
-             'collections.read', 'collections.write'
+             'customers.read', 'customers.write',
+             'deposits.read', 'deposits.write',
+             'loans.read', 'loans.write', 'loans.approve',
+             'withdrawals.read', 'withdrawals.create', 'withdrawals.approve',
+             'collections.read', 'collections.write',
+             'reconciliation.read', 'reconciliation.write',
+             'reports.read', 'agents.read'
            )
         ON CONFLICT DO NOTHING;
       `);
-      console.log('Granted clerk and cashier permissions for loans and collections in DB.');
+      console.log('Granted clerk and cashier permissions for loans, collections, and withdrawals in DB.');
     } catch (permErr) {
       console.warn('Notice: grant clerk/cashier permissions migration:', permErr);
     }
