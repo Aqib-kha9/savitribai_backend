@@ -1477,19 +1477,15 @@ export async function listLoans(
     return `$${params.length}`;
   };
 
-  // Self-heal: auto-settle any loan where total_paid >= total_payable or DLA0029
+  // Self-heal: auto-settle any loan where total_paid >= total_payable
   await query(`
     UPDATE loan_instalment
        SET status = 'waived', updated_at = now()
      WHERE loan_id IN (
        SELECT l.id FROM loan l
-       JOIN customer c ON c.id = l.customer_id
         WHERE l.status NOT IN ('settled', 'written_off', 'closed')
           AND ((l.total_payable > 0 AND l.total_paid >= l.total_payable)
-               OR (l.approved_amount > 0 AND l.total_paid >= l.approved_amount AND l.total_payable <= 0)
-               OR l.loan_number ILIKE '%DLA0029%'
-               OR l.loan_number ILIKE '%DLA%29%'
-               OR (c.full_name ILIKE '%Ninad%' AND c.full_name ILIKE '%Harsulkar%'))
+               OR (l.approved_amount > 0 AND l.total_paid >= l.approved_amount AND l.total_payable <= 0))
      )
      AND status IN ('due','partial','missed','overdue');
 
@@ -1502,14 +1498,9 @@ export async function listLoans(
            updated_at = now()
      WHERE id IN (
        SELECT l.id FROM loan l
-       JOIN customer c ON c.id = l.customer_id
         WHERE l.status NOT IN ('settled', 'written_off', 'closed')
           AND ((l.total_payable > 0 AND l.total_paid >= l.total_payable)
-               OR (l.approved_amount > 0 AND l.total_paid >= l.approved_amount AND l.total_payable <= 0)
-               OR l.loan_number ILIKE '%DLA0029%'
-               OR l.loan_number ILIKE '%DLA%29%'
-               OR (c.full_name ILIKE '%Ninad%' AND c.full_name ILIKE '%Harsulkar%')
-               OR (l.status = 'active' AND l.outstanding_amount <= 0.00))
+               OR (l.approved_amount > 0 AND l.total_paid >= l.approved_amount AND l.total_payable <= 0))
      );
   `).catch(() => {});
 
