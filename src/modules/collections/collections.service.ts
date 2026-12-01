@@ -939,7 +939,7 @@ export async function applyCollectionEntryToAccount(
               approved_by = COALESCE(approved_by, $1),
               approved_on = COALESCE(approved_on, CURRENT_DATE),
               updated_at = now()
-        WHERE id = $2 AND status != 'frozen'`,
+        WHERE id = $2 AND status = 'pending_approval' AND closed_on IS NULL`,
       [actor.staffId, entry.savings_account_id],
     );
     await executeSavingsDeposit(

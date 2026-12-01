@@ -813,24 +813,34 @@ export async function approveAccount(actor, accountId, input, meta = {}) {
 // ---------------------------------------------------------------------------
 // Ledger — deposit / withdrawal posting
 // ---------------------------------------------------------------------------
+/**
+ * Ensures a savings account is active before posting a ledger transaction.
+ * Pending-approval accounts auto-activate on first posting; frozen or closed
+ * accounts are strictly rejected so deleted/closed accounts never resurrect.
+ */
+async function ensureAccountCanPost(client, account, actorStaffId) {
+    if (account.status === 'active')
+        return;
+    if (account.status === 'pending_approval' && !account.closed_on) {
+        await client.query(`UPDATE savings_account
+          SET status = 'active',
+              approved_by = COALESCE(approved_by, $1),
+              approved_on = COALESCE(approved_on, CURRENT_DATE),
+              updated_at = now()
+        WHERE id = $2`, [actorStaffId, account.id]);
+        account.status = 'active';
+        return;
+    }
+    if (account.status === 'frozen') {
+        throw new BusinessRuleError('Transactions cannot be posted to a frozen savings account', 'ACCOUNT_FROZEN');
+    }
+    throw new BusinessRuleError('Transactions can only be posted to an active savings account', 'ACCOUNT_NOT_ACTIVE');
+}
 export async function executeSavingsDeposit(client, actor, accountId, input, meta = {}) {
     const account = await selectAccountById(client, accountId);
     if (!account)
         throw new NotFoundError('Savings account');
-    if (account.status !== 'active') {
-        if (account.status !== 'frozen') {
-            await client.query(`UPDATE savings_account
-            SET status = 'active',
-                approved_by = COALESCE(approved_by, $1),
-                approved_on = COALESCE(approved_on, CURRENT_DATE),
-                updated_at = now()
-          WHERE id = $2`, [actor.staffId, accountId]);
-            account.status = 'active';
-        }
-        else {
-            throw new BusinessRuleError('Transactions cannot be posted to a frozen savings account', 'ACCOUNT_FROZEN');
-        }
-    }
+    await ensureAccountCanPost(client, account, actor.staffId);
     const direction = 'credit';
     const valueDate = input.valueDate ?? istBusinessDate();
     const balanceAfter = addMoney(account.current_balance, input.amount);
@@ -875,20 +885,7 @@ export async function postTransaction(actor, accountId, input, meta = {}) {
         const account = await selectAccountById(client, accountId);
         if (!account)
             throw new NotFoundError('Savings account');
-        if (account.status !== 'active') {
-            if (account.status !== 'frozen') {
-                await client.query(`UPDATE savings_account
-              SET status = 'active',
-                  approved_by = COALESCE(approved_by, $1),
-                  approved_on = COALESCE(approved_on, CURRENT_DATE),
-                  updated_at = now()
-            WHERE id = $2`, [actor.staffId, accountId]);
-                account.status = 'active';
-            }
-            else {
-                throw new BusinessRuleError('Transactions cannot be posted to a frozen savings account', 'ACCOUNT_FROZEN');
-            }
-        }
+        await ensureAccountCanPost(client, account, actor.staffId);
         const isDeposit = input.transactionType === 'deposit';
         if (isDeposit) {
             return executeSavingsDeposit(client, actor, accountId, input, meta);

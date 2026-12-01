@@ -358,23 +358,39 @@ async function runSelfHealingMigrations() {
       ALTER TABLE collection_entry ADD COLUMN IF NOT EXISTS posted_reference TEXT;
       CREATE INDEX IF NOT EXISTS idx_collection_posted ON collection_entry(posted_at) WHERE NOT is_deleted;
     `);
-        // Ensure all savings accounts are active so collections & counter deposits are never blocked
+        // Re-close any savings / daily deposit accounts that were previously closed/deleted
+        // (closed_on IS NOT NULL, not explicitly reopened, zero balance) but accidentally
+        // resurrected by earlier startup sync. Real open accounts always have closed_on IS NULL.
+        try {
+            await query(`
+        UPDATE savings_account sa
+           SET status = 'closed',
+               updated_at = now()
+         WHERE sa.status = 'active'
+           AND sa.closed_on IS NOT NULL
+           AND sa.reopened_on IS NULL
+           AND sa.current_balance = 0.00
+           AND NOT EXISTS (
+             SELECT 1 FROM collection_entry ce
+              WHERE ce.savings_account_id = sa.id
+                AND NOT ce.is_deleted
+                AND ce.status = 'accepted'
+                AND ce.posted_at IS NULL
+           );
+      `);
+            console.log('Self-healing: restored closed status for previously deleted/closed savings accounts.');
+        }
+        catch (closeErr) {
+            console.warn('Notice: savings_account closed status sync:', closeErr);
+        }
+        // Ensure ONLY pending_approval savings accounts are activated (never re-open closed or frozen accounts)
         await query(`
       UPDATE savings_account
          SET status = 'active',
              approved_on = COALESCE(approved_on, opened_on, CURRENT_DATE),
              approved_by = COALESCE(approved_by, opened_by)
-       WHERE status != 'frozen';
-
-      UPDATE savings_account
-         SET status = 'active',
-             approved_on = COALESCE(approved_on, opened_on, CURRENT_DATE),
-             approved_by = COALESCE(approved_by, opened_by)
-       WHERE id IN (
-         SELECT savings_account_id 
-           FROM collection_entry 
-          WHERE posted_at IS NULL AND NOT is_deleted AND savings_account_id IS NOT NULL
-       );
+       WHERE status = 'pending_approval'
+         AND closed_on IS NULL;
     `);
         // Backfill any unposted collections to their respective product accounts
         const backfillResult = await backfillUnpostedCollections();
